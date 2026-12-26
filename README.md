@@ -4,16 +4,18 @@
 
 Find instructions here on installing the unity sdk: [Unity SDK Install](https://harmoneyes.com/developers/unity-sdk/unity-sdk-install/).
 
-The HarmonEyes Unity SDK turns raw eye-tracking data from a supported headset or webcam into four real-time cognitive-state metrics: **Mental Workload**, **Fatigue**, **Attention**, and **Mental Readiness**. The SDK is delivered as a Unity package that ships a native theia library, a C# wrapper, three platform sample scenes (Meta Quest Pro, HTC Vive Focus Vision, and a headset-free Mock playback), and editor scripts for inspector ergonomics.
+The HarmonEyes Unity SDK turns raw eye-tracking data from a supported headset or webcam into four real-time cognitive-state metrics: **Cognitive Load**, **Fatigue**, **Attention**, and **Mental Readiness**. The SDK is delivered as a Unity package that ships a native theia library, a C# wrapper, three platform sample scenes (Meta Quest Pro, HTC Vive Focus Vision, and a headset-free Mock playback), and editor scripts for inspector ergonomics.
 
 ## What it produces
 
 | Metric | Levels | Cadence | Key payload fields |
 |---|---|---|---|
-| Mental Workload | Low / Moderate / High | per native batch (~1 s) | `level`, `confidence`, `batch_number` |
-| Fatigue | Alert / Neither / RatherDrowsy / Drowsy | per native batch (~1 s) | `level`, `confidence`, `batch_number` |
-| Attention | Narrow / Mod-Narrow / Neither / Mod-Broad / Broad | continuous, advances with fixation/saccade observations | `level`, `label`, `composite_score`, `total_observations` |
-| Mental Readiness | low % / moderate % / high % | once minimum session length is met | `low_percentage`, `moderate_percentage`, `high_percentage`, `total_predictions` |
+| Cognitive Load | Low / Moderate / High | about once a second, after about 30 s of data | `level`, `confidence`, `level_duration_sec` |
+| Fatigue | Alert / Somewhat Fatigued / Fatigued | after about 2 minutes of data, then every 2 minutes | `level`, `confidence`, `level_duration_sec`, `ForecastText` |
+| Attention | Narrow / Mod-Narrow / Neither / Mod-Broad / Broad | continuous | `level`, `label`, `composite_score`, `level_duration_sec` |
+| Mental Readiness | Low / High | continuous, from the first Cognitive Load result | `Level`, `ReadinessPercentage` |
+
+It also reports level changes, eye strain (Webcam tracker preset only) and, with **Theia Server Sync** on, interventions from the rules you manage in HarmonEyes.
 
 See the [API Reference](https://harmoneyes.com/developers/unity-sdk/documentation/api-reference/) for the per-field type and range.
 
@@ -25,6 +27,19 @@ See the [API Reference](https://harmoneyes.com/developers/unity-sdk/documentatio
 - **Biometric ID** — eye-movement signatures for real-time user authentication.
 - **Developer testing** — user testing during app development.
 - **Market research** — interface usability and user-behavior insight.
+
+## Supported platforms
+
+Unity 2022.3 LTS or Unity 6.0 LTS, building for:
+
+| Platform | Notes |
+|---|---|
+| Windows x64 | Includes headsets connected to a PC. Needs the Microsoft Visual C++ Redistributable 2015–2022 (x64). |
+| Android arm64 | Apps installed on a standalone headset: Meta Quest Pro and HTC Vive Focus Vision. Phones and tablets are not supported. |
+| macOS (Apple silicon) | macOS 14 or later. |
+| Linux x86_64 | glibc 2.35 or later, plus libcurl 4, OpenSSL 3 and CA certificates. |
+
+The samples use TextMeshPro. Import its essential resources once per project: **Window > TextMeshPro > Import TMP Essential Resources**.
 
 ## Supported hardware
 
@@ -38,9 +53,13 @@ See the [API Reference](https://harmoneyes.com/developers/unity-sdk/documentatio
 
 *To set up any eye tracker not listed, select the nearest lower Hz preset from this list.*
 
-## Get a license key
+## Get an API key
 
-A license key is required. Contact [sales@harmoneyes.com](mailto:sales@harmoneyes.com) to obtain one. The same key is entered on the `AnalyzeEyeTrackingData` component in each sample scene.
+A HarmonEyes API key is required. Contact [sales@harmoneyes.com](mailto:sales@harmoneyes.com) to obtain one. Enter its **API Key ID** and **API Key Secret** on the `AnalyzeEyeTrackingData` component in each sample scene.
+
+On first start, the SDK uses the key to get a lease for the device, then renews it in the background. The first start needs a network connection, to get the lease and download the models. After that the SDK works offline until the lease expires.
+
+**Keep the key safe.** Unity saves it in the scene or prefab, so keep scenes with real keys out of source control. It also ships inside the app you build, where anyone who has the app can extract it.
 
 ## Three ways to use the SDK
 
@@ -59,10 +78,10 @@ A custom integration is three steps.
 ### 1. Initialise
 
 - Add the `AnalyzeEyeTrackingData` component to a GameObject in your scene.
-- Enter the License Key on the component inspector.
+- Enter your API Key ID and API Key Secret in the **Device Lease** section of the component.
 - Pick the Tracker preset that matches your hardware (or the closest sample-rate match, rounding down).
 
-The component handles native SDK creation, license validation, and session start automatically on `Start`. Read `AnalyzeEyeTrackingData.Instance.EyeTrackingInitCompleted` to know when initialisation has completed.
+The component handles native SDK creation, the device lease, and session start automatically on `Start`. `AnalyzeEyeTrackingData.Instance.Status` is `Running` once the SDK has started. If it is `Error`, `LastError` says why.
 
 ### 2. Capture — submit one sample per tracker frame
 
@@ -76,12 +95,22 @@ public class MyCollector : MonoBehaviour
 {
     [SerializeField] private Camera headCamera;
 
+    private long startNs;
+
+    void Start()
+    {
+        long nowNs = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() * 1_000_000L;
+        startNs = nowNs - (long)(Time.timeAsDouble * 1e9);
+    }
+
     void FixedUpdate()
     {
         var analyze = AnalyzeEyeTrackingData.Instance;
-        if (analyze == null || !analyze.EyeTrackingInitCompleted) return;
+        if (analyze == null || analyze.Status != SdkStatus.Running) return;
 
-        long timestampNs = (long)(Time.timeAsDouble * 1e9);
+        // Capture time in Unix epoch nanoseconds, always increasing. Use your
+        // tracker's own timestamp if it has one.
+        long timestampNs = startNs + (long)(Time.timeAsDouble * 1e9);
 
         // Pull per-eye origin, orientation, and a blink decision
         // from your platform's API.
@@ -110,18 +139,33 @@ Two access patterns. Pick whichever fits your code.
 **Polling** — read the latest payload on demand:
 
 ```csharp
-var mw = analyze.EyeTrackingAnalyzer.CurrentMentalWorkload;
-if (mw != null) Debug.Log($"MW: {mw.LevelName} (conf {mw.confidence:F2})");
+var load = analyze.EyeTrackingAnalyzer.CurrentCognitiveLoad;
+if (load != null) Debug.Log($"Cognitive load: {load.LevelName} (conf {load.confidence:F2})");
 ```
 
 **Event-driven** — subscribe once, react to each new prediction:
 
 ```csharp
-analyze.EyeTrackingAnalyzer.OnMentalWorkloadResult += mw =>
-    Debug.Log($"MW: {mw.LevelName} (conf {mw.confidence:F2})");
+analyze.EyeTrackingAnalyzer.OnCognitiveLoadResult += load =>
+    Debug.Log($"Cognitive load: {load.LevelName} (conf {load.confidence:F2})");
 ```
 
 The four result properties and matching events are listed in the [API Reference](https://harmoneyes.com/developers/unity-sdk/documentation/api-reference/).
+
+## Updating from the license-key package
+
+Delete the existing `Assets/HarmonEyesSDK` folder before importing, then update your code:
+
+| Previous package | This package |
+|---|---|
+| `LicenseKey` | API Key ID and API Key Secret |
+| `EyeTrackingInitCompleted`, `LicenseKeyValidated` | `Status` and `LastError` |
+| `MentalWorkloadData` | `CognitiveLoadData` |
+| `OnMentalWorkloadResult` | `OnCognitiveLoadResult` |
+| `CurrentMentalWorkload` | `CurrentCognitiveLoad` |
+| `GetLicenseInfo()` | `GetLeaseInfo()` |
+| `FeatureVersion()` | `Version()` |
+| Four fatigue levels | Three: Alert, Somewhat Fatigued, Fatigued |
 
 ## Where to go next
 
