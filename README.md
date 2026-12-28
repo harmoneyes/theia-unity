@@ -11,7 +11,7 @@ The HarmonEyes Unity SDK turns raw eye-tracking data from a supported headset or
 | Metric | Levels | Cadence | Key payload fields |
 |---|---|---|---|
 | Cognitive Load | Low / Moderate / High | about once a second, after about 30 s of data | `level`, `confidence`, `level_duration_sec` |
-| Fatigue | Alert / Somewhat Fatigued / Fatigued | after about 2 minutes of data, then every 2 minutes | `level`, `confidence`, `level_duration_sec`, `ForecastText` |
+| Fatigue | Alert / Somewhat Fatigued / Fatigued | after about 40 seconds of data, then about every 20 seconds | `level`, `confidence`, `level_duration_sec`, `ForecastText` |
 | Attention | Narrow / Mod-Narrow / Neither / Mod-Broad / Broad | continuous | `level`, `label`, `composite_score`, `level_duration_sec` |
 | Mental Readiness | Low / High | continuous, from the first Cognitive Load result | `Level`, `ReadinessPercentage` |
 
