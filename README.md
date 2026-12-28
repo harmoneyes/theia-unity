@@ -2,7 +2,7 @@
 
 ## Overview
 
-Find instructions here on installing the unity sdk: [Unity SDK Install](https://harmoneyes.com/developers/unity-sdk/unity-sdk-install/).
+Find instructions here on installing the unity sdk: [Unity SDK Install](https://www.harmoneyes.com/unity-sdk#install).
 
 The HarmonEyes Unity SDK turns raw eye-tracking data from a supported headset or webcam into four real-time cognitive-state metrics: **Cognitive Load**, **Fatigue**, **Attention**, and **Mental Readiness**. The SDK is delivered as a Unity package that ships a native theia library, a C# wrapper, three platform sample scenes (Meta Quest Pro, HTC Vive Focus Vision, and a headset-free Mock playback), and editor scripts for inspector ergonomics.
 
@@ -17,7 +17,7 @@ The HarmonEyes Unity SDK turns raw eye-tracking data from a supported headset or
 
 It also reports level changes, eye strain (Webcam tracker preset only) and, with **Theia Server Sync** on, interventions from the rules you manage in HarmonEyes.
 
-See the [API Reference](https://harmoneyes.com/developers/unity-sdk/documentation/api-reference/) for the per-field type and range.
+See the [API Reference](https://www.harmoneyes.com/unity-sdk#api-reference) for the per-field type and range.
 
 ## Real-world use cases
 
@@ -45,8 +45,8 @@ The samples use TextMeshPro. Import its essential resources once per project: **
 
 | Tracker | Native preset | Sample scene |
 |---|---|---|
-| Meta Quest Pro | Quest (72 Hz) | [Meta Quest Pro Sample](https://harmoneyes.com/developers/unity-sdk/meta-quest-pro-sample/) |
-| HTC Vive Focus Vision | Quest preset (closest available match) | [HTC Vive Focus Vision Sample](https://harmoneyes.com/developers/unity-sdk/htc-vive-focus-sample/) |
+| Meta Quest Pro | Quest (72 Hz) | [Meta Quest Pro Sample](https://www.harmoneyes.com/unity-sdk) |
+| HTC Vive Focus Vision | Quest preset (closest available match) | [HTC Vive Focus Vision Sample](https://www.harmoneyes.com/unity-sdk) |
 | Pupil Labs Neon | PupilLabs (200 Hz) | Mock Tracker Sample (CSV playback) |
 | Webcam-based desktop trackers | Webcam (30 Hz) | — |
 | Ganzin | Ganzin (60 Hz) | — |
@@ -67,9 +67,9 @@ Pick whichever matches your situation.
 
 | Path | When to use | See |
 |---|---|---|
-| Headset sample | You have a Meta Quest Pro or Vive Focus Vision and want a working scene out of the box. | [Meta Quest Pro Sample](https://harmoneyes.com/developers/unity-sdk/meta-quest-pro-sample/) / [HTC Vive Focus Vision Sample](https://harmoneyes.com/developers/unity-sdk/htc-vive-focus-sample/) |
-| Headset-free Mock playback | You don't have a headset, or you want to test against a recorded CSV. | [Unity SDK Install](https://harmoneyes.com/developers/unity-sdk/unity-sdk-install/) → Mock Tracker section |
-| Write a gaze data collection and submission script for your tracker | Your platform isn't covered by the bundled samples or has a more complex setup. | Manual Integration Overview (below) / [API Reference](https://harmoneyes.com/developers/unity-sdk/documentation/api-reference/) |
+| Headset sample | You have a Meta Quest Pro or Vive Focus Vision and want a working scene out of the box. | [Meta Quest Pro Sample](https://www.harmoneyes.com/unity-sdk) / [HTC Vive Focus Vision Sample](https://www.harmoneyes.com/unity-sdk) |
+| Headset-free Mock playback | You don't have a headset, or you want to test against a recorded CSV. | [Unity SDK Install](https://www.harmoneyes.com/unity-sdk#install) → Mock Tracker section |
+| Write a gaze data collection and submission script for your tracker | Your platform isn't covered by the bundled samples or has a more complex setup. | Manual Integration Overview (below) / [API Reference](https://www.harmoneyes.com/unity-sdk#api-reference) |
 
 ## Manual Integration Overview
 
@@ -150,7 +150,7 @@ analyze.EyeTrackingAnalyzer.OnCognitiveLoadResult += load =>
     Debug.Log($"Cognitive load: {load.LevelName} (conf {load.confidence:F2})");
 ```
 
-The four result properties and matching events are listed in the [API Reference](https://harmoneyes.com/developers/unity-sdk/documentation/api-reference/).
+The four result properties and matching events are listed in the [API Reference](https://www.harmoneyes.com/unity-sdk#api-reference).
 
 ## Updating from the license-key package
 
@@ -171,8 +171,8 @@ Delete the existing `Assets/HarmonEyesSDK` folder before importing, then update 
 
 | Goal | Link |
 |---|---|
-| Install the SDK and run the headset-free Mock sample | [Unity SDK Install](https://harmoneyes.com/developers/unity-sdk/unity-sdk-install/) |
-| Run the Meta Quest Pro sample | [Meta Quest Pro Sample](https://harmoneyes.com/developers/unity-sdk/meta-quest-pro-sample/) |
-| Run the Vive Focus Vision sample | [HTC Vive Focus Vision Sample](https://harmoneyes.com/developers/unity-sdk/htc-vive-focus-sample/) |
-| Full public-API reference (components, factory, results, events, native wrappers) | [API Reference](https://harmoneyes.com/developers/unity-sdk/documentation/api-reference/) |
-| Watch the Unity SDK demo video | [Unity SDK Demo Video](https://harmoneyes.com/developers/unity-sdk/unity-sdk-demo-video/) |
+| Install the SDK and run the headset-free Mock sample | [Unity SDK Install](https://www.harmoneyes.com/unity-sdk#install) |
+| Run the Meta Quest Pro sample | [Meta Quest Pro Sample](https://www.harmoneyes.com/unity-sdk) |
+| Run the Vive Focus Vision sample | [HTC Vive Focus Vision Sample](https://www.harmoneyes.com/unity-sdk) |
+| Full public-API reference (components, factory, results, events, native wrappers) | [API Reference](https://www.harmoneyes.com/unity-sdk#api-reference) |
+| Watch the Unity SDK demo video | [Unity SDK Demo Video](https://www.harmoneyes.com/unity-sdk) |
